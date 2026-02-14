@@ -31,7 +31,7 @@ public partial class CategoryManagementForm : Form
     private void LoadCategories()
     {
         if (_categoryRepo == null) return;
-        var categories = _categoryRepo.GetAll();
+        var categories = _categoryRepo.GetAll(includeConfidential: true);
         dgvCategories.DataSource = categories?.ToList() ?? new List<Category>();
         SetPersianHeaders();
     }
@@ -41,22 +41,41 @@ public partial class CategoryManagementForm : Form
         var headers = new Dictionary<string, string>
         {
             ["Id"] = "شناسه",
-            ["Name"] = "نام دسته‌بندی"
+            ["Name"] = "نام دسته‌بندی",
+            ["AccessLevel"] = "محرمانه"
         };
         foreach (DataGridViewColumn col in dgvCategories.Columns)
+        {
             if (headers.TryGetValue(col.Name, out var text))
                 col.HeaderText = text;
+            if (col.Name == "AccessLevel")
+            {
+                col.Width = 70;
+                col.DefaultCellStyle.Format = col.DataPropertyName == "AccessLevel" ? "" : "";
+                col.Visible = true;
+            }
+        }
+        if (dgvCategories.Columns.Contains("AccessLevel"))
+        {
+            dgvCategories.Columns["AccessLevel"].Width = 65;
+            dgvCategories.CellFormatting += (s, ev) =>
+            {
+                if (ev.ColumnIndex >= 0 && dgvCategories.Columns[ev.ColumnIndex].Name == "AccessLevel" && ev.Value is int v)
+                    ev.Value = v == 1 ? "بله" : "خیر";
+            };
+        }
     }
 
     private void BtnAdd_Click(object? sender, EventArgs e)
     {
-        var name = InputDialog.Show("نام دسته‌بندی جدید:", "افزودن دسته", "");
-        if (string.IsNullOrWhiteSpace(name) || _categoryRepo == null) return;
+        var result = InputDialog.ShowWithConfidential("نام دسته‌بندی جدید:", "افزودن دسته", "");
+        if (result == null || string.IsNullOrWhiteSpace(result.Value.Name) || _categoryRepo == null) return;
 
         try
         {
-            _categoryRepo.Insert(name.Trim());
-            AppServiceContext.Instance.LogRepository.Log($"افزودن دسته: {name}");
+            var (name, isConfidential) = result.Value;
+            _categoryRepo.Insert(name!, isConfidential ? 1 : 0);
+            AppServiceContext.Instance.LogRepository.Log($"افزودن دسته: {name} {(isConfidential ? "(محرمانه)" : "")}");
             LoadCategories();
             MessageBox.Show("دسته‌بندی اضافه شد.", "تأیید", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
@@ -74,12 +93,14 @@ public partial class CategoryManagementForm : Form
             return;
         }
 
-        var name = InputDialog.Show("نام جدید:", "ویرایش دسته", cat.Name);
-        if (string.IsNullOrWhiteSpace(name) || name.Trim() == cat.Name) return;
+        var result = InputDialog.ShowWithConfidential("نام جدید:", "ویرایش دسته", cat.Name, cat.AccessLevel == 1);
+        if (result == null || string.IsNullOrWhiteSpace(result.Value.Name)) return;
+        var (name, isConfidential) = result.Value;
+        if (name!.Trim() == cat.Name && (isConfidential ? 1 : 0) == cat.AccessLevel) return;
 
         try
         {
-            _categoryRepo.Update(cat.Id, name.Trim());
+            _categoryRepo.Update(cat.Id, name.Trim(), isConfidential ? 1 : 0);
             AppServiceContext.Instance.LogRepository.Log($"ویرایش دسته: {cat.Name} به {name}");
             LoadCategories();
             MessageBox.Show("ویرایش انجام شد.", "تأیید", MessageBoxButtons.OK, MessageBoxIcon.Information);

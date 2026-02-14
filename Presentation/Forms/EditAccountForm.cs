@@ -44,6 +44,7 @@ public partial class EditAccountForm : Form
             txtUsername.Text = _account.Username ?? "";
             txtPassword.Text = _account.Password ?? "";
             txtDescription.Text = _account.Description ?? "";
+            chkConfidential.Checked = _account.AccessLevel == 1;
             if (!string.IsNullOrEmpty(_account.Category))
                 cmbCategory.Text = _account.Category;
             else if (cmbCategory.Items.Count > 0)
@@ -75,7 +76,8 @@ public partial class EditAccountForm : Form
             Username = TrimOrNull(txtUsername.Text),
             Password = txtPassword.Text,
             Category = TrimOrNull(cmbCategory.Text),
-            Description = TrimOrNull(txtDescription.Text)
+            Description = TrimOrNull(txtDescription.Text),
+            AccessLevel = chkConfidential.Checked ? 1 : 0
         };
 
         try

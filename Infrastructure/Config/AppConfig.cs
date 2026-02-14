@@ -42,6 +42,19 @@ public static class AppConfig
         Save(config);
     }
 
+    public static string GetSshClientPath()
+    {
+        var config = Load();
+        return config.SshClientPath?.Trim() ?? "";
+    }
+
+    public static void SetSshClientPath(string path)
+    {
+        var config = Load();
+        config.SshClientPath = path?.Trim() ?? "";
+        Save(config);
+    }
+
     private static ConfigModel Load()
     {
         try
@@ -74,5 +87,6 @@ public static class AppConfig
     {
         public string DatabasePath { get; set; } = "";
         public string BackupFolder { get; set; } = "";
+        public string SshClientPath { get; set; } = ""; // مسیر vshare، PuTTY یا سایر کلاینت SSH
     }
 }

@@ -10,4 +10,6 @@ public class Account
     public string? Category { get; set; }
     public string? Description { get; set; }
     public string? CreatedAt { get; set; }
+    /// <summary>0 = عمومی، 1 = محرمانه (فقط ادمین)</summary>
+    public int AccessLevel { get; set; }
 }

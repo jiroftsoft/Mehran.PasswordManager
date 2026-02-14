@@ -32,6 +32,7 @@ partial class MainForm
         lblSelectHint = new Label();
         btnFavorite = new Button();
         lblHelp = new Label();
+        btnOpenRdp = new Button();
         btnOpenSite = new Button();
         btnCopyPass = new Button();
         btnCopyUser = new Button();
@@ -262,6 +263,7 @@ partial class MainForm
         pnlDetails.Controls.Add(lblSelectHint);
         pnlDetails.Controls.Add(btnFavorite);
         pnlDetails.Controls.Add(lblHelp);
+        pnlDetails.Controls.Add(btnOpenRdp);
         pnlDetails.Controls.Add(btnOpenSite);
         pnlDetails.Controls.Add(btnCopyPass);
         pnlDetails.Controls.Add(btnCopyUser);
@@ -314,6 +316,21 @@ partial class MainForm
         lblHelp.Size = new Size(300, 45);
         lblHelp.TabIndex = 0;
         lblHelp.Text = "در صورت تغییر رمز توسط IT،\r\nاطلاعات این صفحه خودکار بروزرسانی می‌شود.";
+        // 
+        // btnOpenRdp
+        // 
+        btnOpenRdp.BackColor = Color.FromArgb(0, 122, 204);
+        btnOpenRdp.FlatStyle = FlatStyle.Flat;
+        btnOpenRdp.Font = new Font("Tahoma", 9.5F);
+        btnOpenRdp.ForeColor = Color.White;
+        btnOpenRdp.Location = new Point(15, 298);
+        btnOpenRdp.Name = "btnOpenRdp";
+        btnOpenRdp.Size = new Size(300, 36);
+        btnOpenRdp.TabIndex = 11;
+        btnOpenRdp.Text = "🖥️ باز کردن RDP";
+        btnOpenRdp.UseVisualStyleBackColor = false;
+        btnOpenRdp.Visible = false;
+        btnOpenRdp.Click += BtnOpenRdp_Click;
         // 
         // btnOpenSite
         // 
@@ -503,6 +520,7 @@ partial class MainForm
     private DataGridView dgvAccounts = null!;
     private Panel pnlDetails = null!;
     private Label lblHelp = null!;
+    private Button btnOpenRdp = null!;
     private Button btnOpenSite = null!;
     private Button btnCopyPass = null!;
     private Button btnCopyUser = null!;

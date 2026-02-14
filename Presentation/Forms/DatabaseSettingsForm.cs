@@ -17,6 +17,7 @@ public partial class DatabaseSettingsForm : Form
         {
             txtDbPath.Text = AppConfig.GetDatabasePath();
             txtBackupPath.Text = AppConfig.GetBackupFolder();
+            txtSshClient.Text = AppConfig.GetSshClientPath();
         }
         catch (Exception ex)
         {
@@ -40,6 +41,7 @@ public partial class DatabaseSettingsForm : Form
             AppConfig.SetDatabasePath(dbPath);
             if (!string.IsNullOrEmpty(backupPath))
                 AppConfig.SetBackupFolder(backupPath);
+            AppConfig.SetSshClientPath(txtSshClient?.Text?.Trim() ?? "");
 
             MessageBox.Show(
                 "تنظیمات ذخیره شد.\n\nبرای اعمال تغییرات، برنامه را مجدداً اجرا کنید.",

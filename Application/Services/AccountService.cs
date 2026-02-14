@@ -29,18 +29,20 @@ public class AccountService
     }
 
     public const string FavoritesCategory = "⭐ علاقه‌مندی";
+    public const string ITAssetsCategory = "🖥️ سرورها و VM";
 
     public IReadOnlyList<Account> GetAccounts(string? category = null, string? search = null)
     {
+        var includeConfidential = _isAdmin;
         IReadOnlyList<Account> rawAccounts;
         if (category == FavoritesCategory)
         {
             var ids = _favoriteRepository.GetFavoriteIds();
-            rawAccounts = _accountRepository.GetByIds(ids, search);
+            rawAccounts = _accountRepository.GetByIds(ids, search, includeConfidential);
         }
         else
         {
-            rawAccounts = _accountRepository.GetAll(category, search);
+            rawAccounts = _accountRepository.GetAll(category, search, includeConfidential);
         }
 
         return rawAccounts.Select(a => new Account
@@ -60,6 +62,7 @@ public class AccountService
     {
         var account = _accountRepository.GetById(id);
         if (account == null) return null;
+        if (!_isAdmin && account.AccessLevel == 1) return null;
 
         return new Account
         {
@@ -77,7 +80,8 @@ public class AccountService
     public string? GetDecryptedPassword(int id)
     {
         var account = _accountRepository.GetById(id);
-        return account != null ? SafeDecrypt(account.Password) : null;
+        if (account == null || (!_isAdmin && account.AccessLevel == 1)) return null;
+        return SafeDecrypt(account.Password);
     }
 
     private string SafeDecrypt(string? encrypted)
@@ -99,9 +103,10 @@ public class AccountService
             Username = account.Username,
             Password = encrypted,
             Category = account.Category,
-            Description = account.Description
+            Description = account.Description,
+            AccessLevel = account.AccessLevel
         };
-        EnsureCategoryExists(account.Category);
+        EnsureCategoryExists(account.Category, account.AccessLevel);
         _accountRepository.Insert(toSave);
         _logRepository.Log($"افزودن حساب: {account.Title}");
     }
@@ -126,9 +131,10 @@ public class AccountService
             Password = encrypted,
             Category = account.Category,
             Description = account.Description,
-            CreatedAt = existing.CreatedAt
+            CreatedAt = existing.CreatedAt,
+            AccessLevel = account.AccessLevel
         };
-        EnsureCategoryExists(account.Category);
+        EnsureCategoryExists(account.Category, account.AccessLevel);
         _accountRepository.Update(toSave);
         _logRepository.Log($"ویرایش حساب: {account.Title}");
     }
@@ -146,7 +152,10 @@ public class AccountService
     public IReadOnlyList<string> GetCategories()
     {
         var list = new List<string> { FavoritesCategory };
-        list.AddRange(_categoryRepository.GetAll().Select(c => c.Name));
+        var includeConfidential = _isAdmin;
+        list.AddRange(_categoryRepository.GetAll(includeConfidential).Select(c => c.Name));
+        if (_isAdmin)
+            list.Add(ITAssetsCategory);
         return list;
     }
 
@@ -156,11 +165,17 @@ public class AccountService
 
     public void RemoveFavorite(int accountId) => _favoriteRepository.Remove(accountId);
 
-    private void EnsureCategoryExists(string? categoryName)
+    private void EnsureCategoryExists(string? categoryName, int accessLevel = 0)
     {
         if (string.IsNullOrWhiteSpace(categoryName)) return;
         var name = categoryName.Trim();
-        if (_categoryRepository.GetByName(name) != null) return;
-        try { _categoryRepository.Insert(name); } catch { /* قبلاً اضافه شده */ }
+        var existing = _categoryRepository.GetByName(name);
+        if (existing == null)
+        {
+            try { _categoryRepository.Insert(name, accessLevel); } catch { /* قبلاً اضافه شده */ }
+            return;
+        }
+        if (accessLevel == 1 && existing.AccessLevel == 0)
+            try { _categoryRepository.Update(existing.Id, name, 1); } catch { }
     }
 }

@@ -81,12 +81,18 @@ partial class EditAccountForm
         lblDescription.AutoSize = true;
 
         txtDescription.Location = new Point(20, 345);
-        txtDescription.Size = new Size(390, 60);
+        txtDescription.Size = new Size(390, 50);
         txtDescription.Multiline = true;
         txtDescription.ScrollBars = ScrollBars.Vertical;
 
+        chkConfidential = new CheckBox();
+        chkConfidential.Text = "🔒 محرمانه (فقط ادمین)";
+        chkConfidential.Location = new Point(20, 402);
+        chkConfidential.AutoSize = true;
+        chkConfidential.Font = new Font("Tahoma", 9F);
+
         btnSave.Text = "ذخیره";
-        btnSave.Location = new Point(220, 415);
+        btnSave.Location = new Point(220, 440);
         btnSave.Size = new Size(90, 35);
         btnSave.BackColor = Color.FromArgb(21, 101, 192);
         btnSave.ForeColor = Color.White;
@@ -94,11 +100,11 @@ partial class EditAccountForm
         btnSave.Click += BtnSave_Click;
 
         btnCancel.Text = "انصراف";
-        btnCancel.Location = new Point(320, 415);
+        btnCancel.Location = new Point(320, 440);
         btnCancel.Size = new Size(90, 35);
         btnCancel.DialogResult = DialogResult.Cancel;
 
-        this.ClientSize = new Size(430, 460);
+        this.ClientSize = new Size(430, 490);
         this.CancelButton = btnCancel;
 
         Controls.Add(lblTitle);
@@ -113,6 +119,7 @@ partial class EditAccountForm
         Controls.Add(cmbCategory);
         Controls.Add(lblDescription);
         Controls.Add(txtDescription);
+        Controls.Add(chkConfidential);
         Controls.Add(btnSave);
         Controls.Add(btnCancel);
 
@@ -134,4 +141,5 @@ partial class EditAccountForm
     private TextBox txtDescription = null!;
     private Button btnSave = null!;
     private Button btnCancel = null!;
+    internal CheckBox chkConfidential = null!;
 }

@@ -14,18 +14,21 @@ public class SqliteCategoryRepository : ICategoryRepository
         _connectionString = connectionString;
     }
 
-    public IReadOnlyList<Category> GetAll()
+    public IReadOnlyList<Category> GetAll(bool includeConfidential = false)
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
-        return conn.Query<Category>("SELECT Id, Name FROM Categories ORDER BY Name").ToList();
+        var sql = includeConfidential
+            ? "SELECT Id, Name, COALESCE(AccessLevel,0) AS AccessLevel FROM Categories ORDER BY AccessLevel, Name"
+            : "SELECT Id, Name, COALESCE(AccessLevel,0) AS AccessLevel FROM Categories WHERE COALESCE(AccessLevel,0) = 0 ORDER BY Name";
+        return conn.Query<Category>(sql).ToList();
     }
 
     public Category? GetById(int id)
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
-        return conn.QueryFirstOrDefault<Category>("SELECT Id, Name FROM Categories WHERE Id = @Id", new { Id = id });
+        return conn.QueryFirstOrDefault<Category>("SELECT Id, Name, COALESCE(AccessLevel,0) AS AccessLevel FROM Categories WHERE Id = @Id", new { Id = id });
     }
 
     public Category? GetByName(string name)
@@ -33,21 +36,21 @@ public class SqliteCategoryRepository : ICategoryRepository
         if (string.IsNullOrWhiteSpace(name)) return null;
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
-        return conn.QueryFirstOrDefault<Category>("SELECT Id, Name FROM Categories WHERE Name = @Name", new { Name = name.Trim() });
+        return conn.QueryFirstOrDefault<Category>("SELECT Id, Name, COALESCE(AccessLevel,0) AS AccessLevel FROM Categories WHERE Name = @Name", new { Name = name.Trim() });
     }
 
-    public int Insert(string name)
+    public int Insert(string name, int accessLevel = 0)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("نام دسته‌بندی الزامی است.", nameof(name));
 
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
-        conn.Execute("INSERT INTO Categories (Name) VALUES (@Name)", new { Name = name.Trim() });
+        conn.Execute("INSERT INTO Categories (Name, AccessLevel) VALUES (@Name, @AccessLevel)", new { Name = name.Trim(), AccessLevel = accessLevel });
         return (int)(long)conn.ExecuteScalar("SELECT last_insert_rowid()")!;
     }
 
-    public void Update(int id, string name)
+    public void Update(int id, string name, int accessLevel = -1)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("نام دسته‌بندی الزامی است.", nameof(name));
@@ -57,7 +60,10 @@ public class SqliteCategoryRepository : ICategoryRepository
         conn.Open();
         if (old != null && old.Name != name.Trim())
             conn.Execute("UPDATE Accounts SET Category = @NewName WHERE Category = @OldName", new { NewName = name.Trim(), OldName = old.Name });
-        conn.Execute("UPDATE Categories SET Name = @Name WHERE Id = @Id", new { Name = name.Trim(), Id = id });
+        if (accessLevel >= 0)
+            conn.Execute("UPDATE Categories SET Name = @Name, AccessLevel = @AccessLevel WHERE Id = @Id", new { Name = name.Trim(), AccessLevel = accessLevel, Id = id });
+        else
+            conn.Execute("UPDATE Categories SET Name = @Name WHERE Id = @Id", new { Name = name.Trim(), Id = id });
     }
 
     public void Delete(int id)

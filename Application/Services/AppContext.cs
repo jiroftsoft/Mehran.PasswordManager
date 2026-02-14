@@ -12,6 +12,7 @@ public class AppServiceContext
 
     public string ConnectionString { get; }
     public IAccountRepository AccountRepository { get; }
+    public IITAssetRepository ITAssetRepository { get; }
     public ICategoryRepository CategoryRepository { get; }
     public IFavoriteRepository FavoriteRepository { get; }
     public ISettingsRepository SettingsRepository { get; }
@@ -62,6 +63,7 @@ public class AppServiceContext
 
         ConnectionString = connStr;
         AccountRepository = new SqliteAccountRepository(ConnectionString);
+        ITAssetRepository = new SqliteITAssetRepository(ConnectionString);
         CategoryRepository = new SqliteCategoryRepository(ConnectionString);
         FavoriteRepository = new SqliteFavoriteRepository(ConnectionString);
         SettingsRepository = new SqliteSettingsRepository(ConnectionString);

@@ -14,13 +14,18 @@ public class SqliteAccountRepository : IAccountRepository
         _connectionString = connectionString;
     }
 
-    public IReadOnlyList<Account> GetAll(string? category = null, string? search = null)
+    public IReadOnlyList<Account> GetAll(string? category = null, string? search = null, bool includeConfidential = false)
     {
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
-        var sql = "SELECT Id, Title, Url, Username, Password, Category, Description, CreatedAt FROM Accounts WHERE 1=1";
+        var sql = "SELECT Id, Title, Url, Username, Password, Category, Description, CreatedAt, COALESCE(AccessLevel,0) AS AccessLevel FROM Accounts WHERE 1=1";
         var parameters = new DynamicParameters();
+
+        if (!includeConfidential)
+        {
+            sql += " AND COALESCE(AccessLevel,0) = 0";
+        }
 
         if (!string.IsNullOrWhiteSpace(category))
         {
@@ -39,7 +44,7 @@ public class SqliteAccountRepository : IAccountRepository
         return conn.Query<Account>(sql, parameters).ToList();
     }
 
-    public IReadOnlyList<Account> GetByIds(IEnumerable<int> ids, string? search = null)
+    public IReadOnlyList<Account> GetByIds(IEnumerable<int> ids, string? search = null, bool includeConfidential = false)
     {
         var idList = ids.ToList();
         if (idList.Count == 0) return [];
@@ -47,9 +52,14 @@ public class SqliteAccountRepository : IAccountRepository
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
 
-        var sql = "SELECT Id, Title, Url, Username, Password, Category, Description, CreatedAt FROM Accounts WHERE Id IN @Ids";
+        var sql = "SELECT Id, Title, Url, Username, Password, Category, Description, CreatedAt, COALESCE(AccessLevel,0) AS AccessLevel FROM Accounts WHERE Id IN @Ids";
         var parameters = new DynamicParameters();
         parameters.Add("Ids", idList);
+
+        if (!includeConfidential)
+        {
+            sql += " AND COALESCE(AccessLevel,0) = 0";
+        }
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -67,7 +77,7 @@ public class SqliteAccountRepository : IAccountRepository
         using var conn = new SqliteConnection(_connectionString);
         conn.Open();
         return conn.QueryFirstOrDefault<Account>(
-            "SELECT Id, Title, Url, Username, Password, Category, Description, CreatedAt FROM Accounts WHERE Id = @Id",
+            "SELECT Id, Title, Url, Username, Password, Category, Description, CreatedAt, COALESCE(AccessLevel,0) AS AccessLevel FROM Accounts WHERE Id = @Id",
             new { Id = id });
     }
 
@@ -78,8 +88,8 @@ public class SqliteAccountRepository : IAccountRepository
 
         var createdAt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         conn.Execute("""
-            INSERT INTO Accounts (Title, Url, Username, Password, Category, Description, CreatedAt)
-            VALUES (@Title, @Url, @Username, @Password, @Category, @Description, @CreatedAt)
+            INSERT INTO Accounts (Title, Url, Username, Password, Category, Description, CreatedAt, AccessLevel)
+            VALUES (@Title, @Url, @Username, @Password, @Category, @Description, @CreatedAt, @AccessLevel)
             """, new
         {
             account.Title,
@@ -88,7 +98,8 @@ public class SqliteAccountRepository : IAccountRepository
             account.Password,
             account.Category,
             account.Description,
-            CreatedAt = createdAt
+            CreatedAt = createdAt,
+            AccessLevel = account.AccessLevel
         });
 
         return (int)(long)conn.ExecuteScalar("SELECT last_insert_rowid()")!;
@@ -101,7 +112,7 @@ public class SqliteAccountRepository : IAccountRepository
 
         conn.Execute("""
             UPDATE Accounts SET Title=@Title, Url=@Url, Username=@Username, Password=@Password,
-            Category=@Category, Description=@Description WHERE Id=@Id
+            Category=@Category, Description=@Description, AccessLevel=@AccessLevel WHERE Id=@Id
             """, account);
     }
 
